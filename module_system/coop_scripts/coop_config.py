@@ -1,9 +1,6 @@
-# Configure this URL to match the machine and port running the bridge.
-coop_bridge_url = "http://127.0.0.1:3000"
+# Configurações iniciais para linkar com o Module System 1.171 + WSE2
+COOP_BRIDGE_URL = "http://localhost:3000"
 
-status_exploring = "EXPLORING"
-status_in_battle = "IN_BATTLE"
-
-# API route prefixes used by the WSE2 Module System scripts.
-players_endpoint = "/api/players"
-battles_endpoint = "/api/battles"
+# Status possíveis do jogador no mapa-múndi
+COOP_STATUS_EXPLORING = 0
+COOP_STATUS_IN_BATTLE = 1
