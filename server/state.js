@@ -1,26 +1,33 @@
-const fs = require("node:fs");
-const path = require("node:path");
+const worldState = {
+  hostId: null,
+  worldTimeHours: 0,
+  players: {}, // { [playerId]: { id, name, factionId, x, y, status, targetPartyId, troops, updatedAt } }
+  activeBattles: {}, // { [battleId]: { id, attackerId, defenderPartyId, startedAt, participants: [] } }
+};
 
-const snapshotPath = path.join(__dirname, "..", "data", "world_save.json");
-const state = { players: {}, battles: {} };
+function upsertPlayer(playerId, payload) {
+  const existing = worldState.players[playerId] || {
+    id: playerId,
+    name: payload.name || playerId,
+    factionId: payload.factionId || 'fac_player_faction',
+    status: 'EXPLORING',
+    x: 0,
+    y: 0,
+    targetPartyId: null,
+    troops: [],
+  };
 
-function loadSnapshot() {
-  try {
-    const snapshot = JSON.parse(fs.readFileSync(snapshotPath, "utf8"));
-    if (!snapshot || typeof snapshot !== "object" || !snapshot.players || !snapshot.battles) {
-      throw new Error("Invalid world snapshot format");
-    }
-    state.players = snapshot.players;
-    state.battles = snapshot.battles;
-  } catch (error) {
-    if (error.code === "ENOENT") return;
-    throw error;
-  }
+  worldState.players[playerId] = {
+    ...existing,
+    ...payload,
+    id: playerId,
+    updatedAt: Date.now(),
+  };
+
+  return worldState.players[playerId];
 }
 
-function saveSnapshot() {
-  fs.mkdirSync(path.dirname(snapshotPath), { recursive: true });
-  fs.writeFileSync(snapshotPath, `${JSON.stringify(state, null, 2)}\n`);
-}
-
-module.exports = { state, loadSnapshot, saveSnapshot };
+module.exports = {
+  worldState,
+  upsertPlayer,
+};
