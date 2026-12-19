@@ -1,50 +1,54 @@
-const express = require("express");
-const { state, saveSnapshot } = require("../state");
+const express = require('express');
+const { worldState, upsertPlayer } = require('../state');
 
 const router = express.Router();
-const battleModes = new Set(["solo", "coop"]);
 
-router.get("/", (_req, res) => {
-  res.json(Object.values(state.battles));
-});
+// Jogador entrou em batalha (solo no PC dele ou preparando co-op)
+router.post('/start', (req, res) => {
+  const { battleId, playerId, enemyPartyId } = req.body;
 
-router.post("/", (req, res) => {
-  const battle = req.body;
-  if (!battle || typeof battle !== "object" || Array.isArray(battle)) {
-    return res.status(400).json({ error: "A JSON object is required" });
-  }
-  if (typeof battle.id !== "string" || !battle.id.trim() || !battleModes.has(battle.mode)) {
-    return res.status(400).json({ error: "id and mode (solo or coop) are required" });
-  }
-  const id = battle.id.trim();
-  if (state.battles[id]) {
-    return res.status(409).json({ error: "Battle already exists" });
+  if (!battleId || !playerId || !enemyPartyId) {
+    return res.status(400).json({ error: 'battleId, playerId e enemyPartyId são obrigatórios' });
   }
 
-  const record = {
-    ...battle,
-    id,
-    participants: Array.isArray(battle.participants) ? battle.participants : [],
-    status: "IN_PROGRESS",
-    createdAt: new Date().toISOString(),
+  worldState.activeBattles[battleId] = {
+    id: battleId,
+    attackerId: playerId,
+    defenderPartyId: enemyPartyId,
+    participants: [playerId],
+    startedAt: Date.now(),
   };
-  state.battles[record.id] = record;
-  saveSnapshot();
-  return res.status(201).json(record);
+
+  upsertPlayer(playerId, {
+    status: 'IN_BATTLE',
+    targetPartyId: enemyPartyId,
+  });
+
+  res.json({ ok: true, battle: worldState.activeBattles[battleId] });
 });
 
-router.patch("/:id/result", (req, res) => {
-  const battle = state.battles[req.params.id];
-  if (!battle) return res.status(404).json({ error: "Battle not found" });
-  if (!req.body || typeof req.body !== "object" || Array.isArray(req.body) || req.body.result === undefined) {
-    return res.status(400).json({ error: "A result field is required" });
+// Jogador finalizou a batalha e devolveu o resultado para o mapa
+router.post('/end', (req, res) => {
+  const { battleId, playerId, winner, casualties, remainingTroops } = req.body;
+
+  if (!battleId || !playerId) {
+    return res.status(400).json({ error: 'battleId e playerId são obrigatórios' });
   }
 
-  battle.result = req.body.result;
-  battle.status = "COMPLETED";
-  battle.completedAt = new Date().toISOString();
-  saveSnapshot();
-  return res.json(battle);
+  const battle = worldState.activeBattles[battleId];
+  delete worldState.activeBattles[battleId];
+
+  upsertPlayer(playerId, {
+    status: 'EXPLORING',
+    targetPartyId: null,
+    ...(remainingTroops ? { troops: remainingTroops } : {}),
+  });
+
+  res.json({
+    ok: true,
+    finishedBattle: battle || null,
+    result: { winner: winner || null, casualties: casualties || [] },
+  });
 });
 
 module.exports = router;
