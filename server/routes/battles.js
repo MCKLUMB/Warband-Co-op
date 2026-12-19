@@ -16,13 +16,14 @@ router.post("/", (req, res) => {
   if (typeof battle.id !== "string" || !battle.id.trim() || !battleModes.has(battle.mode)) {
     return res.status(400).json({ error: "id and mode (solo or coop) are required" });
   }
-  if (state.battles[battle.id]) {
+  const id = battle.id.trim();
+  if (state.battles[id]) {
     return res.status(409).json({ error: "Battle already exists" });
   }
 
   const record = {
     ...battle,
-    id: battle.id.trim(),
+    id,
     participants: Array.isArray(battle.participants) ? battle.participants : [],
     status: "IN_PROGRESS",
     createdAt: new Date().toISOString(),
