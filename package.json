@@ -1,0 +1,16 @@
+{
+  "name": "warband-coop-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HTTP bridge for Warband co-op scripts running with WSE2",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
