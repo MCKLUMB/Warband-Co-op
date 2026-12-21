@@ -9,7 +9,8 @@ app.use(express.json());
 
 // Healthcheck simples para testar se o WSE2 consegue alcançar a bridge
 app.get('/health', (req, res) => {
-  res.json({ ok: true, service: 'warband-coop-bridge', timestamp: Date.now() });
+  console.log('[PING RECEBIDO DO WARBAND]', new Date().toISOString());
+  res.json({ ok: true, status: 'online' });
 });
 
 app.use('/api/players', playersRouter);
